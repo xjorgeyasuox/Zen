@@ -553,7 +553,6 @@
      const hovering = hover?.index === i && !flying && !view.interaction.pointer &&
                       !reducedMotion.matches;
      if (gesture) {
-      gesture.hoverX = THREE.MathUtils.damp(gesture.hoverX,hovering ? hover.x : 0,8,delta);
       gesture.hoverY = THREE.MathUtils.damp(gesture.hoverY,hovering ? hover.y : 0,8,delta);
      }
      if(gesture){
@@ -581,7 +580,7 @@
      stone.scale.set((1.28 + .24*i)*perspective,stoneThickness[i]*perspective,(.82 + .17*i)*perspective);
      const turn = spinProgress + .28*Math.sin(sway)*amplitude;
      stone.rotation.x = crownTilt[i] + spin[0]*turn + tilt*Math.sin(sway)*amplitude
-                      + .30*roll + .26*sectionTilt + (gesture?.offset.x || 0) + (gesture?.hoverX || 0);
+                      + .30*roll + .26*sectionTilt + (gesture?.offset.x || 0);
      stone.rotation.y = [-.23,.22,-.12][i] + spin[1]*turn + .1*Math.sin(time*.65+phase)
                       + Math.sin(angle)*amplitude + direction*Math.PI*2*(flip + sectionTurn)
                       + (gesture?.offset.y || 0) + (gesture?.hoverY || 0);
@@ -627,7 +626,7 @@
    pointer:null,
    hover:null,
    lastHoverPointer:null,
-   stones:[0,1,2].map(()=>({offset:{x:0,y:0,z:0},velocity:{x:0,y:0,z:0},clickDirection:1,hoverX:0,hoverY:0})),
+   stones:[0,1,2].map(()=>({offset:{x:0,y:0,z:0},velocity:{x:0,y:0,z:0},clickDirection:1,hoverY:0})),
   };
   view.interaction=interaction;
   canvas.classList.add('stone-control');
@@ -660,25 +659,22 @@
    raycaster.setFromCamera(pointer,view.camera);
    const hit = raycaster.intersectObjects(stoneMeshes,false)[0];
    const previous = interaction.lastHoverPointer;
-   interaction.lastHoverPointer = {x:event.clientX,y:event.clientY,time:event.timeStamp};
+   interaction.lastHoverPointer = {x:event.clientX,time:event.timeStamp};
    interaction.hover = null;
    if (!hit) return;
    hit.object.getWorldPosition(screenCenter).project(view.camera);
    const index = stoneMeshes.indexOf(hit.object);
    interaction.hover = {
     index,
-    x: THREE.MathUtils.clamp(.12+(pointer.y-screenCenter.y)*1.05,-.28,.35),
     y: THREE.MathUtils.clamp((pointer.x-screenCenter.x)*.95,-.40,.40),
    };
    if (previous && event.timeStamp - previous.time < 85) {
     const elapsed = Math.max(.008,(event.timeStamp-previous.time)/1000);
     const vx = (event.clientX-previous.x)/elapsed;
-    const vy = (event.clientY-previous.y)/elapsed;
-    const speed = Math.hypot(vx,vy);
+    const speed = Math.abs(vx);
     const impulse = 24*THREE.MathUtils.smoothstep(speed,650,2300);
     if (impulse > 0) {
      const spin = interaction.stones[index];
-     spin.velocity.x = THREE.MathUtils.lerp(spin.velocity.x,-vy/speed*impulse,.72);
      spin.velocity.y = THREE.MathUtils.lerp(spin.velocity.y,vx/speed*impulse,.72);
     }
    }
