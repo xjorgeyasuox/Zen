@@ -12,12 +12,12 @@ header{border-bottom:1px solid #ffffff24}
 .logo{width:145px;display:block;mix-blend-mode:screen}
 header>a:first-child{mix-blend-mode:screen}
 nav{gap:3vw;font-size:14px}
-nav a:hover,footer a:hover{color:var(--mint)}
+
 .menu{display:none}
-.outline,.cta{border-radius:50px;gap:22px;padding:13px 22px;font-size:14px;font-weight:700;border:1px solid #ffffff78;transition:.3s;width:fit-content}
+.outline,.cta{border-radius:50px;gap:22px;padding:13px 22px;font-size:14px;font-weight:700;border:1px solid #ffffff78;width:fit-content}
 i{font:normal 21px Arial}
 .cta{background:var(--mint);color:#07192c;border:none;padding:18px 27px;gap:34px;font-size:16px}
-.cta:hover,.outline:hover{background:white;color:#081735;transform:translateY(-3px)}
+
 .intro{margin:auto 0;padding:56px 0}
 small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.18em;gap:13px}
 b{width:8px;height:8px;background:var(--mint);border-radius:50%;box-shadow:0 0 14px #baff9488}
@@ -49,7 +49,7 @@ footer{flex-wrap:wrap;font-size:12px;height:auto;gap:20px;padding-block:30px}
 footer img{margin-right:50%}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-.cta{transition:background .25s,color .25s}
+
 :focus-visible{outline:3px solid #739bff;outline-offset:5px}
 @media(prefers-reduced-motion:reduce){.cards article:hover img{transform:none}}
 #desafio,#zen,#cenario{padding-block:clamp(64px,7vw,128px)}
@@ -107,7 +107,9 @@ body{
 .scene-art{pointer-events:none;position:absolute;z-index:-1}
 .scene-art canvas{display:block;width:100%;height:100%;pointer-events:auto;cursor:grab;touch-action:none}
 .scene-art canvas:active{cursor:grabbing}
-.scene-art canvas:focus-visible,.scene-art canvas:focus{outline:0!important;box-shadow:none!important;filter:none!important}
+canvas.stone-control{-webkit-tap-highlight-color:transparent;user-select:none}
+canvas.stone-control:focus,canvas.stone-control:focus-visible{outline:none;box-shadow:none}
+canvas.stone-control:focus-visible{filter:brightness(1.12)}
 .art{position:absolute;z-index:1;pointer-events:none;inset:9% 2% 3% 49%}
 .art .scene-art{inset:0;z-index:0;pointer-events:auto}
 .art~header,.intro{position:relative;z-index:2}
@@ -131,7 +133,9 @@ body{
  #desafio{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
  #desafio h2{font-size:clamp(32px,8vw,54px)}
  .challenge-art{height:clamp(180px,54vw,320px)}
- [data-scene="stones"] canvas{touch-action:pan-y pinch-zoom}
+ canvas.stone-control{touch-action:pan-y pinch-zoom}
+ .stones-awaiting-dock .challenge-art .scene-art,
+ .stones-docked #inicio .art{visibility:hidden}
 }
 header>a:first-child,.logo{mix-blend-mode:normal}
 [data-scene="stones"]::before{
@@ -169,7 +173,7 @@ summary{cursor:pointer}
 .services summary::-webkit-details-marker{display:none}
 .services summary:after{content:"+";margin-left:auto;font-weight:300}
 .services details[open] summary:after{content:"−"}
-.services details[open] summary,.services summary:hover,.direct{color:var(--mint)}
+.services details[open] summary,.direct{color:var(--mint)}
 svg{width:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .services p{padding:0 0 1.65em 42px}
 #processo{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse 72% 66% at 72% 42%,#14254b 0%,#091126 40%,#030611 82%);color:#f4f7ff}
@@ -308,3 +312,20 @@ ol.process-steps {
 .glint-four{left:74%;top:39%}.glint-five{left:86%;top:47%}.glint-six{left:96%;top:36%}
 .glint-seven{left:82%;top:57%}.glint-eight{left:94%;top:60%}
 @media(prefers-reduced-motion:reduce){.fiber-glint{display:none}}
+
+/* Pointer feedback uses the same easing across navigation, buttons and services. */
+nav a,footer a,.direct,.services summary,.outline,.cta,.sticky-contact{
+ transition:color .24s ease,background-color .24s ease,border-color .24s ease,
+            box-shadow .34s ease,transform .34s cubic-bezier(.22,1,.36,1)
+}
+.services summary svg{transition:transform .34s cubic-bezier(.22,1,.36,1)}
+@media (hover:hover) and (pointer:fine){
+ nav a:hover,footer a:hover,.services summary:hover{color:var(--mint)}
+ .direct:hover{color:#fff}
+ .cta:hover,.outline:hover{background:#fff;color:#081735;transform:translateY(-2px);box-shadow:0 8px 24px #baff9426}
+ .sticky-contact:hover{transform:translateY(-3px);box-shadow:0 8px 28px #baff9440}
+ .services summary:hover svg{transform:translateX(3px)}
+}
+@media (prefers-reduced-motion:reduce){
+ .cta:hover,.outline:hover,.sticky-contact:hover,.services summary:hover svg{transform:none}
+}

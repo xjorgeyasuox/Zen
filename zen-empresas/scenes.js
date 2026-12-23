@@ -361,14 +361,18 @@
  function positionOrbit(element, view, delta) {
   const canvas = view.renderer.domElement;
   const progress = orbit.progress;
-  const flying = progress > 0 && progress < 1 && !element.hidden &&
-                 element.classList.contains('webgl-ready') && !reducedMotion.matches;
+  const canTransfer = !element.hidden && element.classList.contains('webgl-ready') &&
+                      !reducedMotion.matches;
+  const mobile = narrowScreen.matches;
+  const flying = canTransfer && progress > 0 && progress < 1;
+  // Only one set of stones is visible before, during and after the mobile handoff.
   document.body.classList.toggle('stones-in-flight', flying);
+  document.body.classList.toggle('stones-awaiting-dock', mobile && canTransfer && progress < 1);
+  document.body.classList.toggle('stones-docked', mobile && canTransfer && progress >= 1);
   // Leave room for the widest stone at the outer edge of its orbit.
   const orbitRoom = THREE.MathUtils.smootherstep(progress,0,.11)
                   * (1 - THREE.MathUtils.smootherstep(progress,.88,1));
   const zoomIn = Number(challenge.style.getPropertyValue('--stone-zoom')) || 0;
-  const mobile = narrowScreen.matches;
   const peakZoom = mobile ? .94 : 1.04;
   const orbitZoom = THREE.MathUtils.lerp(.76, peakZoom, zoomIn);
   view.passage = 0;
@@ -381,12 +385,18 @@
    if (canvas.parentNode !== element) {
     element.append(canvas);
     canvas.style.cssText = '';
+    canvas.tabIndex = 0;
    }
    if (element.clientWidth && element.clientHeight) frameCamera(view,element.clientWidth,element.clientHeight);
    return false;
   }
 
-  if (canvas.parentNode !== document.body) document.body.append(canvas);
+  if (canvas.parentNode !== document.body) {
+   if (document.activeElement === canvas) canvas.blur();
+   view.interaction.hover = null;
+   canvas.tabIndex = -1;
+   document.body.append(canvas);
+  }
   const start = element.getBoundingClientRect();
   const dock = THREE.MathUtils.smootherstep(progress,0,.12)
              * (1 - THREE.MathUtils.smootherstep(progress,.85,1));
@@ -538,6 +548,13 @@
      const roll = Math.sin(Math.PI * flip);
      const direction = i === 1 ? -1 : 1;
      const gesture=view.interaction?.stones[i];
+     const hover = view.interaction?.hover;
+     const hovering = hover?.index === i && !flying && !view.interaction.pointer &&
+                      !reducedMotion.matches;
+     if (gesture) {
+      gesture.hoverX = THREE.MathUtils.damp(gesture.hoverX,hovering ? hover.x : 0,8,delta);
+      gesture.hoverY = THREE.MathUtils.damp(gesture.hoverY,hovering ? hover.y : 0,8,delta);
+     }
      if(gesture){
       if(!reducedMotion.matches){
        gesture.offset.x+=gesture.velocity.x*delta;
@@ -563,9 +580,10 @@
      stone.scale.set((1.28 + .24*i)*perspective,stoneThickness[i]*perspective,(.82 + .17*i)*perspective);
      const turn = spinProgress + .28*Math.sin(sway)*amplitude;
      stone.rotation.x = crownTilt[i] + spin[0]*turn + tilt*Math.sin(sway)*amplitude
-                      + .30*roll + .26*sectionTilt + (gesture?.offset.x || 0);
+                      + .30*roll + .26*sectionTilt + (gesture?.offset.x || 0) + (gesture?.hoverX || 0);
      stone.rotation.y = [-.23,.22,-.12][i] + spin[1]*turn + .1*Math.sin(time*.65+phase)
-                      + Math.sin(angle)*amplitude + direction*Math.PI*2*(flip + sectionTurn) + (gesture?.offset.y || 0);
+                      + Math.sin(angle)*amplitude + direction*Math.PI*2*(flip + sectionTurn)
+                      + (gesture?.offset.y || 0) + (gesture?.hoverY || 0);
      stone.rotation.z = [-.035,.23,.025][i] + spin[2]*turn + tilt*Math.cos(angle)*amplitude
                       + direction*(.12*roll + .18*sectionTilt) + (gesture?.offset.z || 0);
     });
@@ -601,12 +619,16 @@
   const canvas=view.renderer.domElement;
   const pointer=new THREE.Vector2();
   const screenCenter=new THREE.Vector3();
+  const raycaster = new THREE.Raycaster();
+  const stoneMeshes = view.model.children.slice(0,3);
   const interaction={
    selected:1,
    pointer:null,
-   stones:[0,1,2].map(()=>({offset:{x:0,y:0,z:0},velocity:{x:0,y:0,z:0},clickDirection:1})),
+   hover:null,
+   stones:[0,1,2].map(()=>({offset:{x:0,y:0,z:0},velocity:{x:0,y:0,z:0},clickDirection:1,hoverX:0,hoverY:0})),
   };
   view.interaction=interaction;
+  canvas.classList.add('stone-control');
   canvas.tabIndex=0;
   canvas.setAttribute('role','button');
   canvas.setAttribute('aria-label','Girar pedras ZEN. Arraste uma pedra ou pressione as setas para girá-la.');
@@ -617,8 +639,7 @@
    pointer.set((event.clientX-bounds.left)/bounds.width*2-1,-(event.clientY-bounds.top)/bounds.height*2+1);
    view.model.updateMatrixWorld(true);
    view.camera.updateMatrixWorld(true);
-   const stones=view.model.children.slice(0,3);
-   const candidates=stones.map((stone,index)=>{
+   const candidates=stoneMeshes.map((stone,index)=>{
     stone.getWorldPosition(screenCenter).project(view.camera);
     const dx=(pointer.x-screenCenter.x)/.22;
     const dy=(pointer.y-screenCenter.y)/.30;
@@ -629,6 +650,25 @@
    return candidates[0]?.index??-1;
   }
 
+  function followPointer(event) {
+   const bounds = canvas.getBoundingClientRect();
+   if (!bounds.width || !bounds.height) return;
+   pointer.set((event.clientX-bounds.left)/bounds.width*2-1,1-(event.clientY-bounds.top)/bounds.height*2);
+   view.model.updateMatrixWorld(true);
+   raycaster.setFromCamera(pointer,view.camera);
+   const hit = raycaster.intersectObjects(stoneMeshes,false)[0];
+   interaction.hover = null;
+   if (!hit) return;
+   hit.object.getWorldPosition(screenCenter).project(view.camera);
+   interaction.hover = {
+    index: stoneMeshes.indexOf(hit.object),
+    x: THREE.MathUtils.clamp(.07+(pointer.y-screenCenter.y)*.55,-.16,.20),
+    y: THREE.MathUtils.clamp((pointer.x-screenCenter.x)*.48,-.22,.22),
+   };
+   requestFrame();
+  }
+
+  canvas.addEventListener('pointerleave',()=>{interaction.hover=null;});
   canvas.addEventListener('pointerdown',event=>{
    if(event.button!==0)return;
    const index=stoneAt(event);
@@ -636,14 +676,18 @@
    event.preventDefault();
    interaction.selected=index;
    interaction.pointer={id:event.pointerId,index,x:event.clientX,y:event.clientY,time:event.timeStamp,moved:0};
-   canvas.focus({preventScroll:true});
+   if (event.pointerType !== 'touch') canvas.focus({preventScroll:true});
    canvas.setPointerCapture(event.pointerId);
    canvas.style.cursor='grabbing';
   });
 
   canvas.addEventListener('pointermove',event=>{
    const drag=interaction.pointer;
-   if(!drag||drag.id!==event.pointerId)return;
+   if (!drag) {
+    if (event.pointerType === 'mouse' && !reducedMotion.matches) followPointer(event);
+    return;
+   }
+   if (drag.id !== event.pointerId) return;
    event.preventDefault();
    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
    const elapsed=Math.max(.008,(event.timeStamp-drag.time)/1000);
@@ -766,6 +810,7 @@
     scrub:.65},
   });
  }
+ narrowScreen.addEventListener('change',requestFrame);
  reducedMotion.addEventListener('change',requestFrame);
 })();
 
