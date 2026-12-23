@@ -339,19 +339,18 @@
    const inset = frame.width*(.5+minX*safeZoom/(2*camera.right));
    const head = frame.height*(.5-highestY*safeZoom/(2*camera.top));
    let x = frame.left, y = frame.top;
-   if (view.crossing < 1 && !view.mobile) for (const node of heroContent) {
+   if (view.crossing < 1) for (const node of heroContent) {
     const rect = node.getBoundingClientRect();
     const drop = rect.bottom + 14 - y - head;
     const shift = rect.right + 14 - x - inset;
     if (drop <= 0 || shift <= 0) continue;
-    if (view.mobile || shift > drop) y += drop;
+    if (shift > drop) y += drop;
     else x += shift;
    }
    view.renderer.domElement.style.left = x+'px';
    view.renderer.domElement.style.top = y+'px';
    const right = x + frame.width*(.5+maxX*safeZoom/(2*camera.right));
-   const bottom = y + frame.height*(.5-lowestY*safeZoom/(2*camera.top));
-   const gap = view.mobile ? Infinity : view.copy.left-right;
+   const gap = view.copy.left-right;
    challengeCopy.style.opacity = String(THREE.MathUtils.smoothstep(gap,0,20));
    challenge.toggleAttribute('data-crossing',gap < 8);
   }
@@ -361,19 +360,15 @@
  function positionOrbit(element, view, delta) {
   const canvas = view.renderer.domElement;
   const progress = orbit.progress;
-  const canTransfer = !element.hidden && element.classList.contains('webgl-ready') &&
+  const canTransfer = !narrowScreen.matches && !element.hidden && element.classList.contains('webgl-ready') &&
                       !reducedMotion.matches;
-  const mobile = narrowScreen.matches;
   const flying = canTransfer && progress > 0 && progress < 1;
-  // Only one set of stones is visible before, during and after the mobile handoff.
   document.body.classList.toggle('stones-in-flight', flying);
-  document.body.classList.toggle('stones-awaiting-dock', mobile && canTransfer && progress < 1);
-  document.body.classList.toggle('stones-docked', mobile && canTransfer && progress >= 1);
   // Leave room for the widest stone at the outer edge of its orbit.
   const orbitRoom = THREE.MathUtils.smootherstep(progress,0,.11)
                   * (1 - THREE.MathUtils.smootherstep(progress,.88,1));
   const zoomIn = Number(challenge.style.getPropertyValue('--stone-zoom')) || 0;
-  const peakZoom = mobile ? .94 : 1.04;
+  const peakZoom = 1.04;
   const orbitZoom = THREE.MathUtils.lerp(.76, peakZoom, zoomIn);
   view.passage = 0;
   view.exitDepth = 0;
@@ -402,7 +397,7 @@
   const dock = THREE.MathUtils.smootherstep(progress,0,.12)
              * (1 - THREE.MathUtils.smootherstep(progress,.85,1));
   const edge = start;
-  const gutter = mobile ? 12 : 24;
+  const gutter = 24;
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = document.documentElement.clientHeight;
   const heroBox = hero.getBoundingClientRect();
@@ -425,14 +420,14 @@
   const scale = Math.min(
    1, (viewportWidth - 2 * gutter) / start.width,
    (viewportHeight - 2 * gutter) / start.height,
-   THREE.MathUtils.lerp(1, mobile ? .58 : .86, dock) * (1 - .14 * arrival * (1 - zoomIn)),
+   THREE.MathUtils.lerp(1, .86, dock) * (1 - .14 * arrival * (1 - zoomIn)),
   );
   const travelScale = 1 - .24*bridge;
   let width = THREE.MathUtils.lerp(start.width * scale * travelScale, slot.width, passage);
   let height = THREE.MathUtils.lerp(start.height * scale * travelScale, Math.min(slot.height,viewportHeight - 2*gutter), passage);
   let zoom = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1, orbitZoom, orbitRoom),1.12,passage);
   const laneLeft = viewportWidth - width - gutter;
-  const laneTop = viewportHeight * (mobile ? .57 : .24);
+  const laneTop = viewportHeight * .24;
   const nextHeading = solutionsContent[0].getBoundingClientRect();
   const corridorTop = THREE.MathUtils.clamp(nextHeading.top - height - gutter,gutter,viewportHeight - height - gutter);
   const regularTop = THREE.MathUtils.lerp(laneTop,corridorTop,bridge);
@@ -451,30 +446,18 @@
   if (crossing < 1) {
    // Start with a downward tangent and sweep under the hero before settling on the left.
    const blend = THREE.MathUtils.smoothstep(crossing,0,1);
-   const descent = mobile ? THREE.MathUtils.smoothstep(crossing,.12,.68) : THREE.MathUtils.smoothstep(crossing,.39,1);
+   const descent = THREE.MathUtils.smoothstep(crossing,.39,1);
    const startY = start.top - heroBox.top + start.height/2;
    const endY = slot.top + slot.height/2;
-   const middle = Math.min(start.height, viewportHeight * (mobile ? .32 : .48));
+   const middle = Math.min(start.height, viewportHeight * .48);
    const finalHeight = Math.min(slot.height,viewportHeight - 2*gutter);
    width = THREE.MathUtils.lerp(start.width,slot.width,blend) * (1 - .17*arc);
    height = THREE.MathUtils.lerp(start.height,finalHeight,blend);
    height = THREE.MathUtils.lerp(height,Math.min(height,middle),arc);
    zoom = 1 + .12*blend - .06*arc;
    const centerX = THREE.MathUtils.lerp(start.left + start.width/2,slot.left + slot.width/2,arrival);
-   left = centerX - width/2 + Math.sin(2*Math.PI*crossing)*arc*viewportWidth*(mobile ? .09 : .022);
-   top = THREE.MathUtils.lerp(startY,endY,descent) - height/2 + arc*viewportHeight*(mobile ? .015 : .08);
-  }
-  if (mobile) {
-   // Keep the path in page coordinates so the dock follows the second section on touch scroll.
-   const transfer = THREE.MathUtils.smootherstep(progress,0,1);
-   const arcLift = Math.sin(Math.PI * transfer);
-   width = THREE.MathUtils.lerp(start.width,slot.width,transfer) * (1 - .14*arcLift);
-   height = THREE.MathUtils.lerp(start.height,slot.height,transfer) * (1 - .18*arcLift);
-   left = THREE.MathUtils.lerp(start.left+start.width/2,slot.left+slot.width/2,transfer) - width/2;
-   top = THREE.MathUtils.lerp(start.top+start.height/2,slot.top+slot.height/2,transfer) - height/2;
-   zoom = 1 - .12*arcLift;
-   view.passage = transfer;
-   view.exitDepth = 0;
+   left = centerX - width/2 + Math.sin(2*Math.PI*crossing)*arc*viewportWidth*.022;
+   top = THREE.MathUtils.lerp(startY,endY,descent) - height/2 + arc*viewportHeight*.08;
   }
   const target = { left,top,width,height,zoom };
   if (!view.flightFrame) view.flightFrame = {
@@ -483,13 +466,12 @@
   // Damp the complete camera frame in viewport space to bridge discrete wheel steps.
   const current = view.flightFrame;
   for (const key of ['left','top','width','height','zoom']) {
-   current[key] = mobile ? target[key] : THREE.MathUtils.damp(current[key],target[key],crossing < 1 ? 8 : 12,delta);
+   current[key] = THREE.MathUtils.damp(current[key],target[key],crossing < 1 ? 8 : 12,delta);
   }
   ({left,top,width,height} = current);
-  view.mobile = mobile;
   view.copy = copy;
   frameCamera(view,width,height,current.zoom);
-  let opacity = mobile ? THREE.MathUtils.lerp(1 - .45 * dock, 1, passage) : 1;
+  let opacity = 1;
   const fiberArrival = Number(solutionsOpening.style.getPropertyValue('--fiber-arrival')) || 0;
   opacity *= 1 - .86 * fiberArrival * bridge;
   const exitBeforeFibers = THREE.MathUtils.smootherstep(nextTop,viewportHeight * .50,viewportHeight * .76);
@@ -515,8 +497,7 @@
    opacity: String(opacity),
    zIndex: '2', pointerEvents: 'auto',
   });
-  if (mobile) canvas.style.opacity = '1';
-  view.paintOrbit = mobile || opacity > .001;
+  view.paintOrbit = opacity > .001;
   return true;
  }
 
@@ -536,8 +517,8 @@
     const amplitude = THREE.MathUtils.smootherstep(progress,0,.11)
                     * (1 - THREE.MathUtils.smootherstep(progress,.88,1)) * (1 - .78*passage);
     const zoomIn = flying ? Number(challenge.style.getPropertyValue('--stone-zoom')) || 0 : 0;
-    const crossing = flying ? (view.mobile ? progress : view.turnProgress) : 0;
-    const sectionSpin = flying && !view.mobile ? Number(challenge.style.getPropertyValue('--section-spin')) || 0 : 0;
+    const crossing = flying ? view.turnProgress : 0;
+    const sectionSpin = flying ? Number(challenge.style.getPropertyValue('--section-spin')) || 0 : 0;
     const exitDepth = flying ? view.exitDepth : 0;
     const spinProgress = progress * progress * (3 - 2 * progress) * Math.PI * 2;
     view.model.children.slice(0,3).forEach((stone,i) => {
@@ -817,14 +798,15 @@
  }
  if (active.has(heroStones) && window.gsap && window.ScrollTrigger) {
   gsap.registerPlugin(ScrollTrigger);
-  gsap.to(orbit,{
-   progress:1,ease:'none',onUpdate:requestFrame,
-   scrollTrigger:{trigger:'#inicio',start:'top top',
-    endTrigger:challenge,end:()=>narrowScreen.matches
-     ? ('+=' + (challengeArt.getBoundingClientRect().top - hero.getBoundingClientRect().top
-                + challengeArt.offsetHeight/2 - document.documentElement.clientHeight*.58))
-     : 'bottom top',
-    scrub:.65},
+  gsap.matchMedia().add('(width > 740px)',()=>{
+   gsap.to(orbit,{
+    progress:1,ease:'none',onUpdate:requestFrame,
+    scrollTrigger:{trigger:hero,start:'top top',endTrigger:challenge,end:'bottom top',scrub:.65},
+   });
+   return ()=>{
+    orbit.progress = 0;
+    requestFrame();
+   };
   });
  }
  narrowScreen.addEventListener('change',requestFrame);

@@ -132,10 +132,8 @@ canvas.stone-control:focus-visible{filter:brightness(1.12)}
  #desafio,#contato,#assinatura{padding:64px var(--edge)}
  #desafio{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
  #desafio h2{font-size:clamp(32px,8vw,54px)}
- .challenge-art{height:clamp(180px,54vw,320px)}
+ .challenge-art{display:none}
  canvas.stone-control{touch-action:pan-y pinch-zoom}
- .stones-awaiting-dock .challenge-art .scene-art,
- .stones-docked #inicio .art{visibility:hidden}
 }
 header>a:first-child,.logo{mix-blend-mode:normal}
 [data-scene="stones"]::before{
