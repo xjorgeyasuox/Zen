@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zen Empresas e Zen Telecom</title>
+<meta name="description" content="Conheça os serviços da Zen Empresas ou escolha a internet da Zen Telecom para sua casa.">
+<style>
+@font-face{font-family:Manrope;src:url(zen-empresas/assets/manrope.woff2);font-weight:200 800;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#e8f0fa;font:300 16px Manrope,Arial,sans-serif}
+main{--gap:clamp(10px,1vw,24px);display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);padding:var(--gap);min-height:100vh;min-height:100svh}
+a{position:relative;display:grid;grid-template-rows:auto 1fr auto;isolation:isolate;overflow:hidden;align-items:center;border-radius:clamp(24px,2.5vw,60px);padding:clamp(36px,5vw,120px) 3vw 3.5vw;text-decoration:none}
+.business{color:#fff;background-color:#02030a;background-image:radial-gradient(ellipse 48% 31% at 77% 24%,#0a633c68,transparent 80%),radial-gradient(ellipse 61% 43% at 82% 54%,#0c48aa70,transparent 82%),radial-gradient(ellipse 62% 33% at 82% 84%,#831d8d68,transparent 78%),linear-gradient(165deg,#040611,#02030a 53%,#090815);--accent:#deffb1}
+.home{
+ --accent:#006449;
+ --telecom-yellow:#ffdf00;
+ --telecom-green:#00af7e;
+ --telecom-turquoise:#00d7d4;
+ --telecom-deep:#003d42;
+ color:#142c2b;
+ background:linear-gradient(155deg,#fff8e7,#ecfaf7 58%,#d6faf4);
+}
+.logo{display:block;width:clamp(130px,13vw,320px);height:auto}
+.home .logo{width:clamp(120px,12.5vw,306px);aspect-ratio:2.72;background:url(zen-telecom/assets/zen-telecom.png) center/contain no-repeat}
+p{font-size:clamp(25px,2.86vw,76px);letter-spacing:-.046em;line-height:1.33;margin:48px 0;text-wrap:balance}
+em{color:var(--accent);font-weight:800;font-style:normal}
+strong{font-weight:800}
+.cta{justify-self:end;border-radius:100px;background:var(--accent);color:#0b2545;font-weight:750;font-size:clamp(14px,1.08vw,26px);padding:1em 1.8em;transition:transform .35s}
+.home .cta{color:var(--telecom-deep);background:var(--telecom-yellow);transition:transform .35s,background-color .35s}
+.home:is(:hover,:focus-visible) .cta{background:var(--telecom-turquoise)}
+a:focus-visible{outline:4px solid #2a5bd7;outline-offset:3px}
+.home:focus-visible{outline-color:var(--accent)}
+a::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 65% 50% at 80% 100%,var(--accent),transparent);opacity:0;transition:opacity .5s}
+a:is(:hover,:focus-visible)::before{opacity:.16}
+.home::before{
+ inset:-8%;
+ background:
+  radial-gradient(ellipse 58% 48% at 24% 9%,var(--telecom-yellow),transparent),
+  radial-gradient(ellipse 60% 52% at 112% 39%,var(--telecom-green),transparent),
+  radial-gradient(ellipse 74% 57% at 90% 102%,var(--telecom-turquoise),transparent);
+ filter:blur(clamp(24px,4vw,64px));
+ opacity:.3;
+ pointer-events:none;
+}
+.home:is(:hover,:focus-visible)::before{opacity:.45}
+a:is(:hover,:focus-visible) .cta{transform:translateY(-5px)}
+@media(max-width:740px){
+ main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+ a{padding:clamp(20px,5vw,32px) 6vw}
+ .logo{width:110px}.home .logo{width:104px}
+ p{margin:22px 0;font-size:clamp(22px,min(6.7vw,3.6svh),36px);line-height:1.23}
+ .cta{font-size:13px;padding:13px 20px}
+}
+@media(prefers-reduced-motion:reduce){* ,a::before{transition:none!important}}
+</style>
+</head>
+<body>
+<main aria-label="Escolha seu site ZEN">
+ <a class="business" href="zen-empresas/index.html">
+  <img class="logo" src="zen-empresas/assets/logo.png" alt="Zen Empresas">
+  <p>Quero conhecer os<br>serviços ZEN para<br>a minha <em>empresa.</em></p>
+  <span class="cta">Acessar Zen Empresas</span>
+ </a>
+ <a class="home" href="zen-telecom/index.html">
+  <span class="logo" role="img" aria-label="Zen Telecom"></span>
+  <p>Quero contratar uma<br>internet <em>rápida</em> para<br>a minha <strong>casa.</strong></p>
+  <span class="cta">Acessar Zen Telecom</span>
+ </a>
+</main>
+</body>
+</html>
+
+
